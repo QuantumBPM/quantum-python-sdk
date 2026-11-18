@@ -191,7 +191,6 @@ quantumbpm/models/update_user_task_assignment_request.py
 quantumbpm/models/user_task.py
 quantumbpm/models/validate_bpmn_resource_request.py
 quantumbpm/py.typed
-requirements.txt
 setup.cfg
 setup.py
 test-requirements.txt

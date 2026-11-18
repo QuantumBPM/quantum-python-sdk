@@ -1,4 +1,4 @@
-"""DMN evaluation client. Async-first, scoped to a single project."""
+"""DMN deploy and evaluation client. Async-first, scoped to a single project."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from quantumbpm.api.default_api import DefaultApi
 from quantumbpm.api_client import ApiClient
 from quantumbpm.models.batch_evaluate_design_request import BatchEvaluateDesignRequest
 from quantumbpm.models.batch_evaluation_response import BatchEvaluationResponse
+from quantumbpm.models.create_definition_request import CreateDefinitionRequest
+from quantumbpm.models.definition import Definition
 from quantumbpm.models.evaluate_design_request import EvaluateDesignRequest
 from quantumbpm.models.evaluate_stored_request import EvaluateStoredRequest
 from quantumbpm.models.evaluation_result import EvaluationResult
@@ -21,8 +23,8 @@ DmnResult = dict[str, EvaluationResult]
 
 class DmnClient:
     """
-    Evaluates DMN definitions in a single project. ``refresh`` is awaited
-    before every API call to put a current bearer token on ``api_client``.
+    Deploys and evaluates DMN definitions in a single project. ``refresh`` is
+    awaited before every API call to put a current bearer token on ``api_client``.
     """
 
     def __init__(
@@ -40,6 +42,23 @@ class DmnClient:
         if self._refresh is not None:
             await self._refresh()
         return await asyncio.to_thread(fn, *args)
+
+    async def create_definition(self, name: str, xml: str) -> Definition:
+        """
+        Save DMN XML as a draft, which is not evaluable until
+        ``deploy_definition`` deploys it. XML identical to the latest deployed
+        version of its ``<definitions id>`` is refused with 409.
+        """
+        body = CreateDefinitionRequest(name=name, xml=xml)
+        return await self._run(self._api.create_definition, self._project_id, body)
+
+    async def deploy_definition(self, definition_id: str | UUID) -> Definition:
+        """
+        Deploy a draft and return it with the version it got. A draft
+        identical to the latest deployed version is refused with 409.
+        """
+        did = UUID(definition_id) if isinstance(definition_id, str) else definition_id
+        return await self._run(self._api.deploy_definition, self._project_id, did)
 
     async def evaluate(
         self,

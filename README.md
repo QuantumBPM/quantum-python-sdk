@@ -16,7 +16,7 @@ Python 3.10+. Async-first; built on `asyncio`.
 | ------------------------- | ----------------------------------------------------------------------------- |
 | `quantumbpm.QuantumBPM`   | Top-level client exposing `.dmn`, `.bpmn`, plus `new_worker(...)`             |
 | `quantumbpm.auth`         | `TokenProvider`, `ClientCredentialsTokenProvider`, `StaticTokenProvider`      |
-| `quantumbpm.dmn`          | DMN evaluation: stored definitions, ad-hoc XML, batch                         |
+| `quantumbpm.dmn`          | DMN deploy and evaluation: stored definitions, ad-hoc XML, batch              |
 | `quantumbpm.bpmn`         | BPMN resources, instances, messaging, user tasks, processes                   |
 | `quantumbpm.workers`      | External job worker runtime - long-poll, lock heartbeat, dispatch             |
 | `quantumbpm.variables`    | `Vars` wrapper with typed accessors and FEEL-context conversion               |
@@ -108,7 +108,17 @@ provider: TokenProvider = MyProvider()
 
 ## DMN evaluation
 
-The `client.dmn` sub-client offers four async methods.
+The `client.dmn` sub-client deploys definitions and evaluates them, with async methods.
+
+### Deploy a definition
+
+```python
+draft = await client.dmn.create_definition("loan-eligibility", dmn_xml)
+deployed = await client.dmn.deploy_definition(draft.id)
+# deployed.version is the version the deploy gave it.
+```
+
+A draft is not evaluable until it is deployed. Saving XML identical to the latest deployed version of its `<definitions id>` raises `ApiException` with status 409, and nothing is saved.
 
 ### Evaluate a stored definition
 
